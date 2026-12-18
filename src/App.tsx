@@ -32,7 +32,7 @@ interface RawCheckIn {
   created_at: string;
 }
 
-// 取得香港標準時間的「今日日期字串」（例如：2026-11-27），過晚上 12 點自動變成新一日
+// 取得香港標準時間的「今日日期字串」（例如：2026-12-18），過晚上 12 點自動變成新一日
 function getTodayHKDateStr(dateObj: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Hong_Kong',
@@ -92,7 +92,6 @@ export default function App() {
     if (localSavedDate === todayHK) {
       return true;
     }
-    // 同步向 Supabase 確認今日（HKT）是否有紀錄
     const { data } = await supabase
       .from('check_ins')
       .select('created_at')
@@ -144,7 +143,7 @@ export default function App() {
     init();
   }, []);
 
-  // 每分鐘自動檢查一次是否已過香港時間晚上 12:00，一過 12 點自動解鎖新一天的打卡畫面
+  // 每 30 秒檢查一次是否已過香港時間晚上 12:00，一過 12 點自動解鎖新一天的打卡畫面
   useEffect(() => {
     if (screen !== 'success' || !elderId) return;
     const timer = setInterval(() => {
@@ -171,7 +170,6 @@ export default function App() {
     if (!elderId || submitting) return;
     setSubmitting(true);
     try {
-      // 再次確認今日未打卡，雙重防止重複提交
       const alreadyDone = await checkIfCheckedInToday(elderId);
       if (alreadyDone) {
         setScreen('success');
@@ -239,42 +237,30 @@ export default function App() {
   };
 
   const BambooIcon = () => (
-    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#e3eed4] border-2 border-[#8ab85c] flex items-center justify-center shadow-sm shrink-0">
-      <svg viewBox="0 0 64 64" className="w-9 h-9 sm:w-10 sm:h-10">
-        <rect x="24" y="10" width="16" height="44" rx="4" fill="#68a336" stroke="#3c6619" strokeWidth="2.5" />
-        <line x1="24" y1="24" x2="40" y2="24" stroke="#3c6619" strokeWidth="2.5" />
-        <line x1="24" y1="40" x2="40" y2="40" stroke="#3c6619" strokeWidth="2.5" />
-        <path d="M24 22 C14 18, 10 24, 18 27 C21 28, 24 25, 24 22 Z" fill="#82c447" stroke="#3c6619" strokeWidth="2" />
-        <path d="M40 16 C50 12, 54 18, 46 21 C43 22, 40 19, 40 16 Z" fill="#82c447" stroke="#3c6619" strokeWidth="2" />
-        <circle cx="29" cy="31" r="1.8" fill="#1f360c" />
-        <circle cx="35" cy="31" r="1.8" fill="#1f360c" />
-        <path d="M29 35 Q32 38 35 35" fill="none" stroke="#1f360c" strokeWidth="2" strokeLinecap="round" />
+    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#f1f8e4] flex items-center justify-center shrink-0">
+      <svg viewBox="0 0 64 64" className="w-8 h-8">
+        <rect x="25" y="10" width="14" height="44" rx="5" fill="#5da82d" />
+        <line x1="25" y1="24" x2="39" y2="24" stroke="#3c6e1c" strokeWidth="2.5" />
+        <line x1="25" y1="39" x2="39" y2="39" stroke="#3c6e1c" strokeWidth="2.5" />
+        <path d="M25 29 C13 24, 9 32, 19 34 C22 34, 25 32, 25 29 Z" fill="#70bd38" />
+        <path d="M39 19 C51 14, 55 22, 45 24 C42 24, 39 22, 39 19 Z" fill="#70bd38" />
       </svg>
     </div>
   );
 
-  // 頂部標題列：同時在電腦版與手機版清晰顯示「⚙️ 社工專區」齒輪按鈕
+  // 頂部標題列：左邊保留竹仔 icon +「竹福里每日打卡」，右邊顯示機構全稱
   const Header = () => (
-    <header className="w-full max-w-2xl mx-auto px-4 sm:px-5 pt-4 sm:pt-5 pb-2 flex items-center justify-between gap-2">
-      <div className="flex items-center gap-3">
+    <header className="w-full max-w-3xl mx-auto px-4 sm:px-5 pt-5 pb-2 flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2.5 shrink-0">
         <BambooIcon />
-        <div className="text-left text-[#2d4a16] font-bold leading-snug">
-          <div className="text-xs sm:text-base">竹園馬田法政牧師長者綜合服務中心</div>
-          <div className="text-[11px] sm:text-sm text-[#4e7a27]">長者支援服務隊</div>
-        </div>
+        <span className="text-base sm:text-lg font-medium text-slate-700 tracking-wide">
+          竹福里每日打卡
+        </span>
       </div>
-      <button
-        onClick={() => {
-          setPwdInput('');
-          setPwdError(false);
-          setShowPwdModal(true);
-        }}
-        aria-label="社工設定"
-        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/80 hover:bg-white border border-[#cde0b4] text-[#3c6619] shadow-sm transition shrink-0"
-      >
-        <Settings className="w-5 h-5" />
-        <span className="text-xs sm:text-sm font-bold">社工</span>
-      </button>
+      <div className="text-right text-[#2d4a16] font-bold leading-snug">
+        <div className="text-xs sm:text-base">香港聖公會竹園馬田法政牧師長者綜合服務中心</div>
+        <div className="text-[11px] sm:text-sm text-[#4e7a27]">長者支援服務隊</div>
+      </div>
     </header>
   );
 
@@ -287,9 +273,10 @@ export default function App() {
 
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const recent7d = rawRecords.filter((r) => new Date(r.created_at).getTime() >= sevenDaysAgo);
-    const happyCnt = recent7d.filter((r) => r.mood.startsWith('1')).length;
-    const normalCnt = recent7d.filter((r) => r.mood.startsWith('2')).length;
-    const unhappyCnt = recent7d.filter((r) => r.mood.startsWith('3')).length;
+    // 已更新為：3分開心、2分一般、1分唔開心
+    const happyCnt = recent7d.filter((r) => r.mood.startsWith('3') || (r.mood.includes('開心') && !r.mood.includes('唔'))).length;
+    const normalCnt = recent7d.filter((r) => r.mood.startsWith('2') || r.mood.includes('一般')).length;
+    const unhappyCnt = recent7d.filter((r) => r.mood.startsWith('1') && r.mood.includes('唔')).length;
     const totalMoodCnt = Math.max(happyCnt + normalCnt + unhappyCnt, 1);
 
     const last7DaysLabels: { label: string; happy: number; normal: number; unhappy: number }[] = [];
@@ -299,9 +286,9 @@ export default function App() {
       const dayItems = rawRecords.filter((r) => getHKDateLabel(new Date(r.created_at)) === label);
       last7DaysLabels.push({
         label,
-        happy: dayItems.filter((r) => r.mood.startsWith('1')).length,
-        normal: dayItems.filter((r) => r.mood.startsWith('2')).length,
-        unhappy: dayItems.filter((r) => r.mood.startsWith('3')).length,
+        happy: dayItems.filter((r) => r.mood.startsWith('3') || (r.mood.includes('開心') && !r.mood.includes('唔'))).length,
+        normal: dayItems.filter((r) => r.mood.startsWith('2') || r.mood.includes('一般')).length,
+        unhappy: dayItems.filter((r) => r.mood.startsWith('1') && r.mood.includes('唔')).length,
       });
     }
     const maxDailyTotal = Math.max(...last7DaysLabels.map((d) => d.happy + d.normal + d.unhappy), 1);
@@ -322,9 +309,9 @@ export default function App() {
     const elderHistory = selectedElder
       ? rawRecords.filter((r) => r.elder_id === selectedElder.elder_id)
       : [];
-    const elderHappy = elderHistory.filter((r) => r.mood.startsWith('1')).length;
-    const elderNormal = elderHistory.filter((r) => r.mood.startsWith('2')).length;
-    const elderUnhappy = elderHistory.filter((r) => r.mood.startsWith('3')).length;
+    const elderHappy = elderHistory.filter((r) => r.mood.startsWith('3') || (r.mood.includes('開心') && !r.mood.includes('唔'))).length;
+    const elderNormal = elderHistory.filter((r) => r.mood.startsWith('2') || r.mood.includes('一般')).length;
+    const elderUnhappy = elderHistory.filter((r) => r.mood.startsWith('1') && r.mood.includes('唔')).length;
 
     const getElderDiagnosis = (elder: BehaviorRecord) => {
       const notes: string[] = [];
@@ -340,8 +327,8 @@ export default function App() {
         notes.push(`⏰ 慣常打卡時間集中於香港時間約 ${elder.avg_checkin_hour}:00（屬${period}型作息），若當日超過此時間 3 小時仍未見紀錄便需多加留意。`);
       }
       if (elder.avg_mood_7d) {
-        const moodDesc = elder.avg_mood_7d <= 1.4 ? '近 7 日整體心情非常開朗愉快' : elder.avg_mood_7d <= 2.1 ? '近 7 日情緒表現平穩正常' : '近 7 日負面情緒偏多，建議關懷近況';
-        notes.push(`💛 情緒指標：7 日平均情緒分數為 ${elder.avg_mood_7d} 分（1分最開心、3分唔開心），顯示${moodDesc}。`);
+        const moodDesc = elder.avg_mood_7d >= 2.5 ? '近 7 日整體心情非常開朗愉快' : elder.avg_mood_7d >= 1.8 ? '近 7 日情緒表現平穩正常' : '近 7 日負面情緒偏多，建議關懷近況';
+        notes.push(`💛 情緒指標：7 日平均情緒分數為 ${elder.avg_mood_7d} 分（3分最開心、1分唔開心），顯示${moodDesc}。`);
       }
       return notes;
     };
@@ -496,7 +483,7 @@ export default function App() {
                     <div className="space-y-4">
                       <div>
                         <div className="flex justify-between text-sm font-medium mb-1">
-                          <span>😄 1分 開心</span>
+                          <span>😄 3分 開心</span>
                           <span>{happyCnt} 次 ({Math.round((happyCnt / totalMoodCnt) * 100)}%)</span>
                         </div>
                         <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
@@ -514,7 +501,7 @@ export default function App() {
                       </div>
                       <div>
                         <div className="flex justify-between text-sm font-medium mb-1">
-                          <span>😡 3分 唔開心</span>
+                          <span>😡 1分 唔開心</span>
                           <span>{unhappyCnt} 次 ({Math.round((unhappyCnt / totalMoodCnt) * 100)}%)</span>
                         </div>
                         <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
@@ -693,10 +680,10 @@ export default function App() {
     <div className="min-h-screen bg-[#f4f7ee] flex flex-col justify-between relative select-none">
       <Header />
 
-      <main className="flex-1 flex flex-col items-center justify-center px-5 pb-12 max-w-xl mx-auto w-full">
+      <main className="flex-1 flex flex-col items-center justify-center px-5 pb-16 max-w-xl mx-auto w-full">
         {screen === 'setup' && (
           <form onSubmit={handleSaveId} className="w-full bg-white p-7 rounded-3xl shadow-md border-2 border-[#cde0b4] text-center">
-            <h1 className="text-3xl font-extrabold text-[#233d0f] mb-2">早晨！各位老友記！</h1>
+            <h1 className="text-3xl font-extrabold text-[#233d0f] mb-2">早晨，今日心情好嗎?</h1>
             <p className="text-lg text-[#4e7a27] mb-6">首次使用，請社工輸入長者編號</p>
             <input
               type="text"
@@ -718,16 +705,16 @@ export default function App() {
         {screen === 'checkin' && (
           <div className="w-full text-center">
             <h1 className="text-3xl sm:text-4xl font-extrabold text-[#233d0f] mb-8 tracking-wide">
-              早晨！各位老友記！
+              早晨，今日心情好嗎?
             </h1>
             <div className="flex flex-col gap-5">
               <button
                 disabled={submitting}
-                onClick={() => handleCheckIn('1分 開心')}
+                onClick={() => handleCheckIn('3分 開心')}
                 className="w-full bg-emerald-500 hover:bg-emerald-600 active:scale-98 text-white text-3xl sm:text-4xl font-extrabold py-7 px-6 rounded-3xl shadow-lg flex items-center justify-center gap-4 transition"
               >
                 <span className="text-4xl sm:text-5xl">😄</span>
-                <span>1分 開心</span>
+                <span>3分 開心</span>
               </button>
 
               <button
@@ -741,24 +728,24 @@ export default function App() {
 
               <button
                 disabled={submitting}
-                onClick={() => handleCheckIn('3分 唔開心')}
+                onClick={() => handleCheckIn('1分 唔開心')}
                 className="w-full bg-rose-500 hover:bg-rose-600 active:scale-98 text-white text-3xl sm:text-4xl font-extrabold py-7 px-6 rounded-3xl shadow-lg flex items-center justify-center gap-4 transition"
               >
                 <span className="text-4xl sm:text-5xl">😡</span>
-                <span>3分 唔開心</span>
+                <span>1分 唔開心</span>
               </button>
             </div>
           </div>
         )}
 
-        {/* 今日已完成打卡鎖定畫面：整日保持此狀態，直至過香港時間晚上 12:00 自動解鎖 */}
+        {/* 今日已完成打卡鎖定畫面：過香港時間晚上 12:00 前一直停留於此頁 */}
         {screen === 'success' && (
           <div className="w-full bg-white p-8 sm:p-10 rounded-3xl shadow-lg border-4 border-emerald-400 text-center">
             <CheckCircle2 className="w-20 h-20 text-emerald-500 mx-auto mb-4" />
             <div className="text-3xl sm:text-4xl font-extrabold text-emerald-700 leading-relaxed mb-3">
-              ✅ 今日已完成打卡！
+              ✅ 打卡成功！
               <br />
-              明天再見！
+              祝身體健康，明天再見！
             </div>
             <p className="text-base text-slate-500 mt-4 bg-slate-50 py-2.5 px-4 rounded-xl inline-block">
               長者編號：<b>{elderId}</b>（過晚上 12:00 後可再次打卡）
@@ -766,6 +753,19 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* 左下角純齒輪圖示（已刪除「社工」二字） */}
+      <button
+        onClick={() => {
+          setPwdInput('');
+          setPwdError(false);
+          setShowPwdModal(true);
+        }}
+        aria-label="社工設定"
+        className="fixed bottom-4 left-4 p-3 rounded-full bg-white/90 hover:bg-white border border-[#cde0b4] text-[#3c6619] shadow-sm transition z-40"
+      >
+        <Settings className="w-6 h-6" />
+      </button>
 
       {showPwdModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
